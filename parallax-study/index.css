@@ -28,6 +28,35 @@
     transform: translateZ(-1px);
   }
 
+  img {
+    width: 100vw;
+    height: 100vh;
+  }
+
+    .parallax__layer--deep {
+        transform: translateZ(-2px) scale(3);
+        background-image: url('./background.jpeg');
+        background-size: cover;
+        width: 100vw;
+    }
+
+    h1 {
+        color: #fff;
+        font-size: 20rem;
+        margin-bottom: 20rem;
+        position: relative;
+        text-transform: uppercase;
+        mix-blend-mode: color-burn;
+    }
+
+    h3 {
+        color: #fff;
+        font-size: 10rem;
+        top: -10rem;
+        position: relative;
+        text-transform: uppercase;
+    }
+
 
   /* demo styles
   --------------------------------------------- */
