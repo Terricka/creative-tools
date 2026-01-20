@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import GUI from 'lil-gui'
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js'
+import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
 
 /**
  * Base
@@ -219,8 +220,8 @@ scene.add(sphere, plane, torus)
 // scene.add(pointLight)
 
 // ENVIRONMENT MAP
-const rgbeLoader = new RGBELoader();
-rgbeLoader.load('./textures/environmentMap/2k.hdr', (environmentMap) => {
+const hdrLoader = new HDRLoader();
+hdrLoader.load('./textures/environmentMap/2k.hdr', (environmentMap) => {
     console.log(environmentMap)
     environmentMap.mapping = THREE.EquirectangularReflectionMapping;
     scene.background = environmentMap;
