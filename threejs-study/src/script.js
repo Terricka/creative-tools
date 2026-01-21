@@ -11,6 +11,7 @@ import { TextGeometry } from 'three/examples/jsm/geometries/TextGeometry.js'
  */
 // Debug
 const gui = new GUI()
+gui.hide()
 
 
 // Canvas
@@ -34,8 +35,7 @@ matcapTexture.colorSpace = THREE.SRGBColorSpace;
 const fontLoader = new FontLoader();
 fontLoader.load('fonts/helvetiker_regular.typeface.json', (font) => {
     const textGeometry = new TextGeometry(
-        //Param 1 'string
-        "TJ's 3D \n Portfolio",
+        "TJ's Creative",
         {
            font: font,
            size: 0.4,
@@ -45,13 +45,29 @@ fontLoader.load('fonts/helvetiker_regular.typeface.json', (font) => {
            bevelThickness: 0.03,
            bevelSize: 0.02,
            bevelOffset: 0,
-           bevelSegments: 4
-
+           bevelSegments: 4,
+           
+        }
+    );
+    const textGeometry2 = new TextGeometry(
+        "Portfolio",
+        {
+           font: font,
+           size: 0.4,
+           depth: 0.2,
+           curveSegments: 8,
+           bevelEnabled: true,
+           bevelThickness: 0.03,
+           bevelSize: 0.02,
+           bevelOffset: 0,
+           bevelSegments: 4,
+           
         }
     );
 
     const material = new THREE.MeshMatcapMaterial({matcap: matcapTexture});
-    const text = new THREE.Mesh(textGeometry, material);
+    const text = new THREE.Mesh(textGeometry, material)
+    const text2 = new THREE.Mesh(textGeometry2, material)
     // textGeometry.computeBoundingBox();
     // textGeometry.translate(
     //     (textGeometry.boundingBox.max.x - 0.02) * - 0.5,
@@ -59,7 +75,10 @@ fontLoader.load('fonts/helvetiker_regular.typeface.json', (font) => {
     //     (textGeometry.boundingBox.max.z - 0.03) * - 0.5,
     // )
     textGeometry.center();
-    scene.add(text)
+    textGeometry2.center();
+    text.position.y = .4
+    text2.position.y = -.4
+    scene.add(text, text2)
     const dountGeometry = new THREE.TorusGeometry(0.2, 0.1, 12, 24);
     for (let i = 0; i < 500; i++) {
         const torus = new THREE.Mesh(dountGeometry, material);
