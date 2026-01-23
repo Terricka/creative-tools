@@ -70,7 +70,7 @@ const material = new THREE.MeshMatcapMaterial({matcap: matcapTexture});
 const fontLoader = new FontLoader();
 fontLoader.load('fonts/helvetiker_regular.typeface.json', (font) => {
     const textGeometry = new TextGeometry(
-        "BIG THANGS",
+        "TJ's CREATIVE",
         {
            font: font,
            size: 0.4,
@@ -85,7 +85,7 @@ fontLoader.load('fonts/helvetiker_regular.typeface.json', (font) => {
         }
     );
     const textGeometry2 = new TextGeometry(
-        "CUMMIN",
+        "PLAYGROUND",
         {
            font: font,
            size: 0.4,
