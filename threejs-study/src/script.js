@@ -14,6 +14,13 @@ const canvas = document.querySelector('canvas.webgl')
 // Scene
 const scene = new THREE.Scene()
 
+// Cursor:
+window.addEventListener('mousemove', (event) => {
+    cursor.x = event.clientX / sizes.width - 0.5;
+    cursor.y = -(event.clientY / sizes.height - 0.5);
+    // console.log(cursor)
+})
+
 /**
  * Textures
  */
@@ -101,8 +108,10 @@ window.addEventListener('resize', () =>
 // Base camera
 const camera = new THREE.PerspectiveCamera(75, sizes.width / sizes.height, 0.1, 100)
 camera.position.z = 1
-camera.position.x - 3
-camera.rotation.y = 0
+camera.position.x = -1.68
+camera.rotation.y = 1.31
+gui.add(camera.position, 'x').min(-5).max(5).step(0.01)
+gui.add(camera.position, 'y').min(-5).max(5).step(0.01)
 scene.add(camera)
 
 // Controls
@@ -128,10 +137,24 @@ const tick = () =>
     const elapsedTime = clock.getElapsedTime()
 
     // Update controls
+    camera.rotation.y = Math.sin((Math.PI / 2) * elapsedTime * .25)
+    camera.position.x = 1.68 + Math.sin(elapsedTime / 12.5)
+    camera.position.y = 1.31 + Math.cos(elapsedTime / 12.5)
     controls.update()
-    camera.rotation.y = Math.sin((Math.PI / 12) * elapsedTime * .25)
-    camera.position.x = Math.sin(elapsedTime / 25)
-    camera.position.y = Math.cos(elapsedTime / 25)
+
+    //Update particles
+    // particles.rotation.y = Math.sin((Math.PI / 3) * elapsedTime * .25) 
+    // for (let i = 0; i < count; i++) {
+    //     const i3 = i*3;
+    //     const x =  particlesGeometry.attributes.position.array[i3 + 0]
+    //     particlesGeometry.attributes.position.array[i3+1] = Math.sin(elapsedTime + x);
+    //      particlesGeometry.attributes.position.array[i3+2] = Math.sin(elapsedTime + x);
+    // }
+
+    particlesGeometry.attributes.position.needsUpdate = true
+
+    //Update particles
+    // particles.rotation.y = Math.sin((Math.PI / 3) * elapsedTime * .25) 
 
     // Render
     renderer.render(scene, camera)
