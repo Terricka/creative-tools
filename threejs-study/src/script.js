@@ -18,6 +18,8 @@ const scene = new THREE.Scene()
  * Textures
  */
 const textureLoader = new THREE.TextureLoader()
+const particleTexture = textureLoader.load('textures/particles/4.png')
+
 
 // PARTICLES
 // geometry
@@ -31,18 +33,31 @@ const textureLoader = new THREE.TextureLoader()
 // const particles = new THREE.Points(particlesGeometry, particlesMaterial)
 
 const particlesGeometry = new THREE.BufferGeometry(1,32, 32)
-const count = 10000;
+const count = 25000;
 const positions = new Float32Array(count * 3)
+const colors = new Float32Array(count * 3);
 for (let i = 0; i < count; i++) {
     const result = Math.random() < 0.5 ? 1 : 0;
-    positions[i] = ((Math.random() - (result ? 0.5 : -0.5)) * (result ? 10 : -10))
+    positions[i] = ((Math.random() - (result ? 0.5 : -0.5)) * (result ? 15 : -15))
+    colors[i] =  Math.random();
 }
 particlesGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+particlesGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
 //material
 const particlesMaterial = new THREE.PointsMaterial({
     size: 0.02,
-    sizeAttenuation: true
+    sizeAttenuation: true,
 })
+// particlesMaterial.color =new THREE.Color(0xff88cc)
+particlesMaterial.transparent = true;
+// use alpha map for transparency
+particlesMaterial.alphaMap = particleTexture;
+particlesMaterial.alphaTest = 0.001;
+// particlesMaterial.depthTest = true;
+particlesMaterial.depthWrite = false;
+particlesMaterial.blending = THREE.MultiplyBlending;
+particlesMaterial.vertexColors = true
+
 //points
 const particles = new THREE.Points(particlesGeometry, particlesMaterial)
 
@@ -85,7 +100,9 @@ window.addEventListener('resize', () =>
  */
 // Base camera
 const camera = new THREE.PerspectiveCamera(75, sizes.width / sizes.height, 0.1, 100)
-camera.position.z = 0
+camera.position.z = 1
+camera.position.x - 3
+camera.rotation.y = 0
 scene.add(camera)
 
 // Controls
@@ -112,7 +129,9 @@ const tick = () =>
 
     // Update controls
     controls.update()
-    camera.rotation.y = Math.sin(Math.PI / 8 * elapsedTime / 4)
+    camera.rotation.y = Math.sin((Math.PI / 12) * elapsedTime * .25)
+    camera.position.x = Math.sin(elapsedTime / 25)
+    camera.position.y = Math.cos(elapsedTime / 25)
 
     // Render
     renderer.render(scene, camera)
