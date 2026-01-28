@@ -1,7 +1,5 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { FontLoader } from 'three/examples/jsm/loaders/FontLoader.js'
-import { TextGeometry } from 'three/examples/jsm/geometries/TextGeometry.js'
 import GUI from 'lil-gui'
 
 /**
@@ -9,82 +7,113 @@ import GUI from 'lil-gui'
  */
 // Debug
 const gui = new GUI()
-gui.hide();
 
+// Canvas
+const canvas = document.querySelector('canvas.webgl')
 
 // Scene
 const scene = new THREE.Scene()
 
-const canvas = document.querySelector('canvas.webgl');
-
-
-// Cursor:
-window.addEventListener('mousemove', (event) => {
-    // cursor.x = event.clientX / sizes.width - 0.5;
-    // cursor.y = -(event.clientY / sizes.height - 0.5);
-    // console.log(cursor)
-})
-
 /**
- * Textures
+ * Galaxy
  */
+const parameters = {
+    count: 100000,
+    size: 0.01,
+    radius: 7.5,
+    branches: 3,
+    spin: 1,
+    randomness: 1.3,
+    randomnessPower: 1.5,
+    insideColor: '#f8b19b',
+    outsideColor: '#4763a9',
+}
+
+let geometry = null;
+let material = null;
+let points = null;
+
 const textureLoader = new THREE.TextureLoader()
 const particleTexture = textureLoader.load('textures/particles/4.png')
-const matcapTexture = textureLoader.load('./textures/matcaps/3.png');
-matcapTexture.colorSpace = THREE.SRGBColorSpace;
-const material = new THREE.MeshMatcapMaterial({matcap: matcapTexture});
 
+const generateGalaxy = () => {
+    // NEED: 1) geometry, 2) material, 3) point
 
-// PARTICLES
-// geometry
-// const particlesGeometry = new THREE.SphereGeometry(1,32, 32)
-// //material
-// const particlesMaterial = new THREE.PointsMaterial({
-//     size: 0.02,
-//     sizeAttenuation: true
-// })
-// //points
-// const particles = new THREE.Points(particlesGeometry, particlesMaterial)
+    if (points !== null) {
+        //dispose galaxy
+        geometry.dispose();
+        material.dispose();
+        //remove from scene
+        scene.remove(points)
+    }
 
-const particlesGeometry = new THREE.BufferGeometry(1,32, 32)
-const count = 25000;
-const positions = new Float32Array(count * 3)
-const colors = new Float32Array(count * 3);
-for (let i = 0; i < count; i++) {
-    const result = Math.random() < 0.5 ? 1 : 0;
-    positions[i] = ((Math.random() - (result ? 0.5 : -0.5)) * (result ? 15 : -15))
-    colors[i] =  Math.random();
+    geometry = new THREE.BufferGeometry()
+
+    const positions = new Float32Array(parameters.count * 3)
+    const colors = new Float32Array(parameters.count * 3)
+
+    const colorInside = new THREE.Color(parameters.insideColor);
+    const colorOutside = new THREE.Color(parameters.outsideColor);
+
+    for (let i = 0; i < parameters.count; i++) {
+        const i3 = i*3
+
+        //make radius
+        const radius = Math.random() * parameters.radius;
+        const branchAngle = (i % parameters.branches) / parameters.branches * Math.PI * 2;
+        const spinAngle = radius * parameters.spin
+
+        const randomX = Math.pow(Math.random(), parameters.randomnessPower) * (Math.random() < 0.5 ? 1 : -1)
+        const randomY = Math.pow(Math.random(), parameters.randomnessPower) * (Math.random() < 0.5 ? 1 : -1)
+        const randomZ = Math.pow(Math.random(), parameters.randomnessPower) * 10 * (Math.random() < 0.5 ? 1 : -1)
+
+        positions[i3 + 0] = Math.cos(branchAngle + spinAngle) * radius + randomX
+        positions[i3 + 1] = randomY
+        positions[i3 + 2] = Math.sin(branchAngle + spinAngle) * radius + randomZ
+
+        const mixedColor = colorInside.clone();
+        mixedColor.lerp(colorOutside, radius / parameters.radius * 2)
+
+        colors[i3] = mixedColor.r
+        colors[i3 + 1] = mixedColor.g
+        colors[i3 + 2] = mixedColor.b
+
+        // positions[i3 + 0] = (Math.random() - 0.5) * 3
+        // positions[i3 + 1] = (Math.random() - 0.5) * 3
+        // positions[i3 + 2] = (Math.random() - 0.5) * 3
+    }
+
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+
+    // material
+    material = new THREE.PointsMaterial({
+        size: parameters.size,
+        sizeAttenuation: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        vertexColors: true,
+        transparent: true,
+        alphaMap: particleTexture
+    })
+
+    // make points
+    points = new THREE.Points(geometry, material)
+    scene.add(points)
+
 }
-particlesGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
-particlesGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-//material
-const particlesMaterial = new THREE.PointsMaterial({
-    size: 0.02,
-    sizeAttenuation: true,
-})
-// particlesMaterial.color =new THREE.Color(0xff88cc)
-particlesMaterial.transparent = true;
-// use alpha map for transparency
-particlesMaterial.alphaMap = particleTexture;
-particlesMaterial.alphaTest = 0.001;
-// particlesMaterial.depthTest = true;
-particlesMaterial.depthWrite = false;
-particlesMaterial.blending = THREE.MultiplyBlending;
-particlesMaterial.vertexColors = true
 
-//points
-const particles = new THREE.Points(particlesGeometry, particlesMaterial)
+generateGalaxy();
 
-scene.add(particles)
-
-/**
- * Test cube
- */
-// const cube = new THREE.Mesh(
-//     new THREE.BoxGeometry(1, 1, 1),
-//     new THREE.MeshBasicMaterial()
-// )
-// scene.add(cube)
+gui.add(parameters, 'count').min(100).max(10000).step(100).onFinishChange(generateGalaxy)
+gui.add(parameters, 'size').min(0.001).max(0.1).step(0.001).onFinishChange(generateGalaxy)
+gui.add(parameters, 'radius').min(0.01).max(20).step(0.01).onFinishChange(generateGalaxy)
+gui.add(parameters, 'branches').min(2).max(20).step(1).onFinishChange(generateGalaxy)
+gui.add(parameters, 'spin').min(-5).max(5).step(0.001).onFinishChange(generateGalaxy)
+gui.add(parameters, 'randomness').min(0).max(2).step(0.001).onFinishChange(generateGalaxy)
+gui.add(parameters, 'randomnessPower').min(1).max(10).step(0.001).onFinishChange(generateGalaxy)
+gui.addColor(parameters, 'insideColor').onFinishChange(generateGalaxy)
+gui.addColor(parameters, 'outsideColor').onFinishChange(generateGalaxy)
 
 /**
  * Sizes
@@ -114,86 +143,14 @@ window.addEventListener('resize', () =>
  */
 // Base camera
 const camera = new THREE.PerspectiveCamera(75, sizes.width / sizes.height, 0.1, 100)
-camera.position.z = 0
-camera.position.x = -1.68
-camera.rotation.y = 1.31
-gui.add(camera.position, 'x').min(-5).max(5).step(0.01)
-gui.add(camera.position, 'y').min(-5).max(5).step(0.01)
+camera.position.x = 3
+camera.position.y = 3
+camera.position.z = 3
 scene.add(camera)
 
 // Controls
 const controls = new OrbitControls(camera, canvas)
 controls.enableDamping = true
-
-// Audio
-const audioListener = new THREE.AudioListener();
-const featuredSound = new THREE.Audio( audioListener );
-const loader = new THREE.AudioLoader();
-const audioBuffer = await loader.loadAsync( 'audio/weird-inside.mp3' );
-featuredSound.setBuffer( audioBuffer );
-featuredSound.setVolume( 0.3 )
-featuredSound.pause();
-
-
-// Canvas
-let clicked = false;
-let started = false
-canvas.addEventListener('mousedown', e => { clicked = true; });
-canvas.addEventListener('mousemove', e => { clicked = false; });
-canvas.addEventListener('mouseup', () => {
-    if (clicked) {
-        featuredSound.isPlaying ? featuredSound.pause() : featuredSound.play()
-    }
-    clicked = false; 
-})
-
-// // Audio Analyzation
-// const analyser = new THREE.AudioAnalyser( featuredSound, 32 );
-// const data = analyser.getAverageFrequency();
-// console.log(data)
-
-
-const fontLoader = new FontLoader();
-let text;
-fontLoader.load('fonts/helvetiker_regular.typeface.json', (font) => {
-    const textGeometry = new TextGeometry(
-        "CLICK TO PLAY",
-        {
-           font: font,
-           size: 0.2,
-           depth: 0.1,
-           curveSegments: 8,
-           bevelEnabled: true,
-           bevelThickness: 0.015,
-           bevelSize: 0.01,
-           bevelOffset: 0,
-           bevelSegments: 4,
-           
-        }
-    );
-    text = new THREE.Mesh(textGeometry, material);
-    text.position.z = 0
-    text.position.x = 0.45;
-    text.rotation.x = -1.31
-    text.rotation.y = 0.57
-    text.rotation.z = 1.07;
-    gui.add(text.position, 'x').min(-5).max(5).step(0.01)
-    gui.add(text.position, 'y').min(-5).max(5).step(0.01)
-    gui.add(text.rotation, 'z').min(-5).max(5).step(0.01)
-    gui.add(text.rotation, 'y').min(-5).max(5).step(0.01)
-    textGeometry.center();
-    scene.add(text)
-    camera.lookAt(text)
-    // console.log('done', scene)
-
-    let firstClick = false;
-    window.addEventListener('click', () => {
-        // console.log('ok', scene)
-        scene.children[2].visible = false;
-        // scene.getObjectByName(textGeometry)
-    })
-})  
-
 
 /**
  * Renderer
@@ -214,24 +171,7 @@ const tick = () =>
     const elapsedTime = clock.getElapsedTime()
 
     // Update controls
-    camera.rotation.y = Math.sin((Math.PI / 2) * elapsedTime * .25)
-    camera.position.x = 1.68 + Math.sin(elapsedTime / 12.5)
-    camera.position.y = 1.31 + Math.cos(elapsedTime / 12.5)
     controls.update()
-
-    //Update particles
-    // particles.rotation.y = Math.sin((Math.PI / 3) * elapsedTime * .25) 
-    // for (let i = 0; i < count; i++) {
-    //     const i3 = i*3;
-    //     const x =  particlesGeometry.attributes.position.array[i3 + 0]
-    //     particlesGeometry.attributes.position.array[i3+1] = Math.sin(elapsedTime + x);
-    //      particlesGeometry.attributes.position.array[i3+2] = Math.sin(elapsedTime + x);
-    // }
-
-    particlesGeometry.attributes.position.needsUpdate = true
-
-    //Update particles
-    // particles.rotation.y = Math.sin((Math.PI / 3) * elapsedTime * .25) 
 
     // Render
     renderer.render(scene, camera)
