@@ -114,7 +114,7 @@ window.addEventListener('resize', () =>
  */
 // Base camera
 const camera = new THREE.PerspectiveCamera(75, sizes.width / sizes.height, 0.1, 100)
-camera.position.z = 1
+camera.position.z = 0
 camera.position.x = -1.68
 camera.rotation.y = 1.31
 gui.add(camera.position, 'x').min(-5).max(5).step(0.01)
@@ -160,20 +160,20 @@ fontLoader.load('fonts/helvetiker_regular.typeface.json', (font) => {
         "CLICK TO PLAY",
         {
            font: font,
-           size: 0.3,
-           depth: 0.2,
+           size: 0.2,
+           depth: 0.1,
            curveSegments: 8,
            bevelEnabled: true,
-           bevelThickness: 0.03,
-           bevelSize: 0.02,
+           bevelThickness: 0.015,
+           bevelSize: 0.01,
            bevelOffset: 0,
            bevelSegments: 4,
            
         }
     );
     text = new THREE.Mesh(textGeometry, material);
-    text.position.z = 1
-    text.position.x = 0;
+    text.position.z = 0
+    text.position.x = 0.45;
     text.rotation.x = -1.31
     text.rotation.y = 0.57
     text.rotation.z = 1.07;
@@ -183,6 +183,7 @@ fontLoader.load('fonts/helvetiker_regular.typeface.json', (font) => {
     gui.add(text.rotation, 'y').min(-5).max(5).step(0.01)
     textGeometry.center();
     scene.add(text)
+    camera.lookAt(text)
     // console.log('done', scene)
 
     let firstClick = false;
