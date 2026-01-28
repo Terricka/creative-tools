@@ -1,5 +1,7 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { FontLoader } from 'three/examples/jsm/loaders/FontLoader.js'
+import { TextGeometry } from 'three/examples/jsm/geometries/TextGeometry.js'
 import GUI from 'lil-gui'
 
 /**
@@ -7,17 +9,19 @@ import GUI from 'lil-gui'
  */
 // Debug
 const gui = new GUI()
+gui.hide();
 
-// Canvas
-const canvas = document.querySelector('canvas.webgl')
 
 // Scene
 const scene = new THREE.Scene()
 
+const canvas = document.querySelector('canvas.webgl');
+
+
 // Cursor:
 window.addEventListener('mousemove', (event) => {
-    cursor.x = event.clientX / sizes.width - 0.5;
-    cursor.y = -(event.clientY / sizes.height - 0.5);
+    // cursor.x = event.clientX / sizes.width - 0.5;
+    // cursor.y = -(event.clientY / sizes.height - 0.5);
     // console.log(cursor)
 })
 
@@ -26,6 +30,9 @@ window.addEventListener('mousemove', (event) => {
  */
 const textureLoader = new THREE.TextureLoader()
 const particleTexture = textureLoader.load('textures/particles/4.png')
+const matcapTexture = textureLoader.load('./textures/matcaps/3.png');
+matcapTexture.colorSpace = THREE.SRGBColorSpace;
+const material = new THREE.MeshMatcapMaterial({matcap: matcapTexture});
 
 
 // PARTICLES
@@ -117,6 +124,75 @@ scene.add(camera)
 // Controls
 const controls = new OrbitControls(camera, canvas)
 controls.enableDamping = true
+
+// Audio
+const audioListener = new THREE.AudioListener();
+const featuredSound = new THREE.Audio( audioListener );
+const loader = new THREE.AudioLoader();
+const audioBuffer = await loader.loadAsync( 'audio/weird-inside.mp3' );
+featuredSound.setBuffer( audioBuffer );
+featuredSound.setVolume( 0.3 )
+featuredSound.pause();
+
+
+// Canvas
+let clicked = false;
+let started = false
+canvas.addEventListener('mousedown', e => { clicked = true; });
+canvas.addEventListener('mousemove', e => { clicked = false; });
+canvas.addEventListener('mouseup', () => {
+    if (clicked) {
+        featuredSound.isPlaying ? featuredSound.pause() : featuredSound.play()
+    }
+    clicked = false; 
+})
+
+// // Audio Analyzation
+// const analyser = new THREE.AudioAnalyser( featuredSound, 32 );
+// const data = analyser.getAverageFrequency();
+// console.log(data)
+
+
+const fontLoader = new FontLoader();
+let text;
+fontLoader.load('fonts/helvetiker_regular.typeface.json', (font) => {
+    const textGeometry = new TextGeometry(
+        "CLICK TO PLAY",
+        {
+           font: font,
+           size: 0.3,
+           depth: 0.2,
+           curveSegments: 8,
+           bevelEnabled: true,
+           bevelThickness: 0.03,
+           bevelSize: 0.02,
+           bevelOffset: 0,
+           bevelSegments: 4,
+           
+        }
+    );
+    text = new THREE.Mesh(textGeometry, material);
+    text.position.z = 1
+    text.position.x = 0;
+    text.rotation.x = -1.31
+    text.rotation.y = 0.57
+    text.rotation.z = 1.07;
+    gui.add(text.position, 'x').min(-5).max(5).step(0.01)
+    gui.add(text.position, 'y').min(-5).max(5).step(0.01)
+    gui.add(text.rotation, 'z').min(-5).max(5).step(0.01)
+    gui.add(text.rotation, 'y').min(-5).max(5).step(0.01)
+    textGeometry.center();
+    scene.add(text)
+    // console.log('done', scene)
+
+    let firstClick = false;
+    window.addEventListener('click', () => {
+        // console.log('ok', scene)
+        scene.children[2].visible = false;
+        // scene.getObjectByName(textGeometry)
+    })
+})  
+
 
 /**
  * Renderer
