@@ -1,98 +1,70 @@
 import * as THREE from 'three'
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { FontLoader } from 'three/examples/jsm/loaders/FontLoader.js'
+import { TextGeometry } from 'three/examples/jsm/geometries/TextGeometry.js'
 import GUI from 'lil-gui'
-import gsap from 'gsap'
-
-/**
- * Debug
- */
-const gui = new GUI()
-
-
-const parameters = {
-    materialColor: '#ffeded'
-}
-
-// TEXTTURES
-const textureLoader = new THREE.TextureLoader();
-const gradientTexture = textureLoader.load('/textures/gradients/3.jpg');
-gradientTexture.magFilter = THREE.NearestFilter
-
-// MATERIALS
-const material = new THREE.MeshToonMaterial({
-    color: parameters.materialColor,
-    gradientMap: gradientTexture
-})
-
-gui.addColor(parameters, 'materialColor').onChange(() => {
-    material.color.set(parameters.materialColor)
-    particlesMaterial.color.set(parameters.materialColor)
-})
 
 /**
  * Base
  */
-// Canvas
-const canvas = document.querySelector('canvas.webgl')
+// Debug
+const gui = new GUI()
+// gui.hide();
+
 
 // Scene
 const scene = new THREE.Scene()
 
-// OBBJECTS
-const objectDistance = 4
-const mesh1 = new THREE.Mesh(
-    new THREE.TorusGeometry(1, 0.4, 16, 60),
-    material
-)
-
-const mesh2 = new THREE.Mesh(
-    new THREE.ConeGeometry(1, 2, 32),
-    material
-)
-
-const mesh3 = new THREE.Mesh(
-    new THREE.TorusKnotGeometry(0.8, 0.35, 100, 16),
-    material
-)
-
-mesh1.position.y = - objectDistance * 0
-mesh2.position.y = - objectDistance * 1
-mesh3.position.y = - objectDistance * 2
-
-mesh1.position.x = 2
-mesh2.position.x = -2
-mesh3.position.x = 2
-
-scene.add(mesh1, mesh2, mesh3)
-const sectionMeshes = [mesh1, mesh2, mesh3]
+const canvas = document.querySelector('canvas.webgl');
 
 
-// PARTICLES
-const particlesGeometry = new THREE.BufferGeometry(1, 32, 32)
-const particleCount = 200;
-const positions = new Float32Array(particleCount * 3)
-for (let i = 0; i < particleCount; i++) {
-    positions[i * 3 + 0] = (Math.random() - 0.5) * 10;
-    positions[i * 3 + 1] = objectDistance * 0.5 - Math.random() * objectDistance * (sectionMeshes.length + 1)
-    positions[i * 3 + 2] = (Math.random() - 0.5) * 10;;
-}
-
-particlesGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
-const particlesMaterial = new THREE.PointsMaterial({
-    color: parameters.color,
-    sizeAttenuation: true,
-    size: 0.03
+// Cursor:
+window.addEventListener('mousemove', (event) => {
+    // cursor.x = event.clientX / sizes.width - 0.5;
+    // cursor.y = -(event.clientY / sizes.height - 0.5);
+    // console.log(cursor)
 })
 
+/**
+ * Textures
+ */
+const textureLoader = new THREE.TextureLoader()
+const particleTexture = textureLoader.load('textures/particles/4.png')
+const matcapTexture = textureLoader.load('./textures/matcaps/3.png');
+matcapTexture.colorSpace = THREE.SRGBColorSpace;
+const material = new THREE.MeshMatcapMaterial({matcap: matcapTexture});
+
+
+const particlesGeometry = new THREE.BufferGeometry(1,32, 32)
+const count = 25000;
+const positions = new Float32Array(count * 3)
+const colors = new Float32Array(count * 3);
+for (let i = 0; i < count; i++) {
+    const result = Math.random() < 0.5 ? 1 : 0;
+    positions[i] = ((Math.random() - (result ? 0.5 : -0.5)) * (result ? 15 : -15))
+    colors[i] =  Math.random();
+}
+particlesGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+particlesGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+//material
+const particlesMaterial = new THREE.PointsMaterial({
+    size: 0.02,
+    sizeAttenuation: true,
+})
+
+particlesMaterial.transparent = true;
+// use alpha map for transparency
+particlesMaterial.alphaMap = particleTexture;
+particlesMaterial.alphaTest = 0.001;
+// particlesMaterial.depthTest = true;
+particlesMaterial.depthWrite = false;
+particlesMaterial.blending = THREE.MultiplyBlending;
+particlesMaterial.vertexColors = true
+
+//points
 const particles = new THREE.Points(particlesGeometry, particlesMaterial)
+
 scene.add(particles)
-
-
-// Lights
-const directionalLight = new THREE.DirectionalLight('#ffffff', 3)
-directionalLight.position.set(1, 1, 0)
-
-scene.add(directionalLight)
-
 
 /**
  * Sizes
@@ -120,90 +92,135 @@ window.addEventListener('resize', () =>
 /**
  * Camera
  */
-// Camera Group
-const cameraGroup = new THREE.Group();
-scene.add(cameraGroup)
-
 // Base camera
-const camera = new THREE.PerspectiveCamera(35, sizes.width / sizes.height, 0.1, 100)
-camera.position.z = 6
-cameraGroup.add(camera)
-// scene.add(camera)
+const camera = new THREE.PerspectiveCamera(75, sizes.width / sizes.height, 0.1, 100)
+camera.position.z = 2
+camera.position.x = 2.5
+camera.position.y = -.5
+
+// camera.position.x = -1.68
+// camera.rotation.y = 1.31
+gui.add(camera.position, 'x').min(-10).max(10).step(0.01)
+gui.add(camera.position, 'y').min(-10).max(10).step(0.01)
+gui.add(camera.position, 'z').min(-5).max(15).step(0.01)
+scene.add(camera)
+
+// Controls
+const controls = new OrbitControls(camera, canvas)
+controls.enableDamping = true
+
+// Audio
+const audioListener = new THREE.AudioListener();
+const featuredSound = new THREE.Audio( audioListener );
+const loader = new THREE.AudioLoader();
+const audioBuffer = await loader.loadAsync( 'audio/weird-inside.mp3' );
+featuredSound.setBuffer( audioBuffer );
+featuredSound.setVolume( 0.3 )
+featuredSound.pause();
+const analyser = new THREE.AudioAnalyser( featuredSound, 32 );
+const data = analyser.getFrequencyData();
+console.log('aaaaa', analyser)
+
+
+// Canvas
+let clicked = false;
+let started = false
+canvas.addEventListener('mousedown', e => { clicked = true; });
+canvas.addEventListener('mousemove', e => { 
+    clicked = false;
+    // console.log(da ta)
+ });
+canvas.addEventListener('mouseup', () => {
+    if (clicked) {
+        featuredSound.isPlaying ? featuredSound.pause() : featuredSound.play()
+        // console.log(data)
+    }
+    clicked = false; 
+})
+
+
+const fontLoader = new FontLoader();
+let text;
+fontLoader.load('fonts/helvetiker_regular.typeface.json', (font) => {
+    const textGeometry = new TextGeometry(
+        "CLICK TO PLAY",
+        {
+           font: font,
+           size: 0.2,
+           depth: 0.1,
+           curveSegments: 8,
+           bevelEnabled: true,
+           bevelThickness: 0.015,
+           bevelSize: 0.01,
+           bevelOffset: 0,
+           bevelSegments: 4,
+           
+        }
+    );
+    text = new THREE.Mesh(textGeometry, material);
+    text.position.z = 2
+    text.position.y = -.5
+    text.position.x = 1
+    // text.position.x = 0.45;
+    // text.rotation.x = -1.31
+    text.rotation.y = 1
+    // text.rotation.z = 1.07;
+    gui.add(text.position, 'x').min(-5).max(5).step(0.01)
+    gui.add(text.position, 'y').min(-5).max(5).step(0.01)
+    // gui.add(text.rotation, 'z').min(-5).max(5).step(0.01)
+    gui.add(text.rotation, 'y').min(-5).max(5).step(0.01)
+    // textGeometry.center();
+    scene.add(text)
+    camera.lookAt(text)
+    // console.log('done', scene)
+
+    let firstClick = false;
+    window.addEventListener('click', () => {
+        // console.log('ok', scene)
+        // scene.children[2].visible = false;
+        // scene.getObjectByName(textGeometry)
+    })
+})  
+
 
 /**
  * Renderer
  */
 const renderer = new THREE.WebGLRenderer({
-    canvas: canvas,
-    // makes canvas transparent
-    alpha: true
+    canvas: canvas
 })
 renderer.setSize(sizes.width, sizes.height)
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-
-// SCROLL
-let scrollY = window.scrollY;
-let currentSection = 0;
-window.addEventListener('scroll', (evt) => {
-    scrollY = window.scrollY;
-
-    const newSection = Math.round(scrollY / sizes.height)
-    if (newSection !== currentSection) {
-        currentSection = newSection;
-
-        gsap.to(
-            sectionMeshes[currentSection].rotation,
-            {
-                duration: 2.5,
-                ease: 'power2.inOut',
-                x: '+=6',
-                y: '+=3',
-                z: '+=1.5'
-            }
-        )
-    }
-})
-
-// CURSOR
-const cursor = {
-    x: 0,
-    y: 0
-}
-
-// MOUSE MOVE
-window.addEventListener('mousemove', (event) => {
-    cursor.x = event.clientX / sizes.width - 0.5;
-    cursor.y = event.clientY / sizes.height - 0.5;
-
-    // console.log(cursor)
-})
 
 /**
  * Animate
  */
 const clock = new THREE.Clock()
-let previousTime = 0;
 
 const tick = () =>
 {
-    const elapsedTime = clock.getElapsedTime();
-    const deltaTime = elapsedTime - previousTime;
-    previousTime = elapsedTime;
+    const elapsedTime = clock.getElapsedTime()
+    // console.log('dddddd', data)
 
-    // console.log('ddddd', deltaTime)
-    
-    // Animate camera
-    camera.position.y = - (scrollY / sizes.height * objectDistance)
+    // Update controls
+    // camera.rotation.y = Math.sin((Math.PI / 2) * elapsedTime * .25)
+    // camera.position.x =  Math.sin(elapsedTime / 12.5)
+    // camera.position.y = Math.cos(elapsedTime / 12.5)
+    controls.update()
 
-    const parallaxX = cursor.x;
-    const parallaxY = - cursor.y;
-    cameraGroup.position.x += (parallaxX - cameraGroup.position.x) * 5 * deltaTime;
-    cameraGroup.position.y += (parallaxY - cameraGroup.position.y) * 5 * deltaTime;
+    //Update particles
+    // particles.rotation.y = Math.sin((Math.PI / 3) * elapsedTime * .25) 
+    // for (let i = 0; i < count; i++) {
+    //     const i3 = i*3;
+    //     const x =  particlesGeometry.attributes.position.array[i3 + 0]
+    //     particlesGeometry.attributes.position.array[i3+1] = Math.sin(elapsedTime + x);
+    //      particlesGeometry.attributes.position.array[i3+2] = Math.sin(elapsedTime + x);
+    // }
 
-    for (const mesh of sectionMeshes) {
-        mesh.rotation.x += deltaTime * 0.1
-        mesh.rotation.y += deltaTime * 0.12
-    }
+    particlesGeometry.attributes.position.needsUpdate = true
+
+    //Update particles
+    // particles.rotation.y = Math.sin((Math.PI / 3) * elapsedTime * .25) 
 
     // Render
     renderer.render(scene, camera)
