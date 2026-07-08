@@ -7,6 +7,32 @@ import CANNON from 'cannon'
  * Debug
  */
 const gui = new GUI()
+const debugObject = {}
+
+debugObject.createSphere = () => {
+    console.log('create sphere')
+    createSphere(
+       Math.random() * 1.5, {
+        x: (Math.random() - 0.5) * 3,
+        y: (Math.random() - 0.5) * 2,
+        z: (Math.random() - 0.5) * 3
+    })
+}
+
+debugObject.createBox = () => {
+    console.log('create Box')
+    createBox(
+       Math.random(), 
+       Math.random(),
+       Math.random(), {
+        x: (Math.random() - 0.5) * 3,
+        y: (Math.random() - 0.5) * 2,
+        z: (Math.random() - 0.5) * 3
+    })
+}
+
+gui.add(debugObject, 'createSphere')
+gui.add(debugObject, 'createBox')
 
 /**
  * Base
@@ -35,6 +61,9 @@ const environmentMapTexture = cubeTextureLoader.load([
 
 // CANNON - Physicscs
 const world = new CANNON.World();
+//two params to improve performances
+world.broadphase = new CANNON.SAPBroadphase(world)
+world.allowSleep = true
 //adding gravity a Vec3, -9.82 is a gravity constant on earth
 world.gravity.set(0, -9.82, 0)
 
@@ -48,7 +77,7 @@ const defaultContactMaterial = new CANNON.ContactMaterial(
     defaultMaterial,
     defaultMaterial, {
         friction: 0.1, // surfact texture reaction
-        restitution: 0.7 // bounce
+        restitution: 0.3 // bounce
     }
 )
 
@@ -56,16 +85,18 @@ world.addContactMaterial(defaultContactMaterial)
 world.defaultContactMaterial = defaultContactMaterial
 
 //instead of meshes we cerate bodies
-//Sphere - use the same radius/dimesions as the buffer geometry
-const sphereShape = new CANNON.Sphere(0.5);
-const sphereBody = new CANNON.Body({
-    mass: 1,
-    position: new CANNON.Vec3(0, 3, 0),
-    shape: sphereShape,
-    material:defaultMaterial
-})
+// //Sphere - use the same radius/dimesions as the buffer geometry
+// const sphereShape = new CANNON.Sphere(0.5);
+// const sphereBody = new CANNON.Body({
+//     mass: 1,
+//     position: new CANNON.Vec3(0, 3, 0),
+//     shape: sphereShape,
+//     material:defaultMaterial
+// })
+
+// sphereBody.applyLocalForce(new CANNON.Vec3(150, 0, 0), new CANNON.Vec3(0, 0, 0))
 // add body to world
-world.addBody(sphereBody)
+// world.addBody(sphereBody)
 // go to tick function to update world
 
 
@@ -79,21 +110,21 @@ floorBody.quaternion.setFromAxisAngle(new CANNON.Vec3(-1, 0, 0), Math.PI * .5)
 world.addBody(floorBody)
 
 
-/**
- * Test sphere
- */
-const sphere = new THREE.Mesh(
-    new THREE.SphereGeometry(0.5, 32, 32),
-    new THREE.MeshStandardMaterial({
-        metalness: 0.3,
-        roughness: 0.4,
-        envMap: environmentMapTexture,
-        envMapIntensity: 0.5
-    })
-)
-sphere.castShadow = true
-sphere.position.y = 0.5
-scene.add(sphere)
+// /**
+//  * Test sphere
+//  */
+// const sphere = new THREE.Mesh(
+//     new THREE.SphereGeometry(0.5, 32, 32),
+//     new THREE.MeshStandardMaterial({
+//         metalness: 0.3,
+//         roughness: 0.4,
+//         envMap: environmentMapTexture,
+//         envMapIntensity: 0.5
+//     })
+// )
+// sphere.castShadow = true
+// sphere.position.y = 0.5
+// scene.add(sphere)
 
 /**
  * Floor
@@ -175,6 +206,84 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap
 renderer.setSize(sizes.width, sizes.height)
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
 
+// ALL OBJECTS TO UPDATE
+const objectsToUpdate = [
+
+]
+
+const sphereGeometry = new THREE.SphereGeometry(1, 20, 20)
+const sphereMaterial = new THREE.MeshStandardMaterial({
+            metalness: 0.3,
+            roughness: 0.4,
+            envMap: environmentMapTexture
+        })
+
+// CREATE BOXES
+const boxGeometry = new THREE.BoxGeometry(1,1,1)
+const boxMaterial = new THREE.MeshStandardMaterial({
+    metalness: 0.3,
+    roughness: 0.4,
+    envMap: environmentMapTexture
+})
+
+const createBox = (width, height, depth, position) => {
+    const mesh = new THREE.Mesh(boxGeometry, boxMaterial)
+    mesh.scale.set(width, height, depth)
+    mesh.castShadow = true;
+    mesh.position.copy(position)
+    scene.add(mesh)
+
+    // Cannon JS body
+    const shape = new CANNON.Box(new CANNON.Vec3(width * 0.5, height * 0.5, depth * 0.5))
+    const body = new CANNON.Body({
+        mass: 1,
+        position: new CANNON.Vec3(0,3,0),
+        shape,
+        material: defaultMaterial
+    })
+
+    body.position.copy(position)
+    world.addBody(body)
+
+    //SAve Objects
+    objectsToUpdate.push({
+        mesh: mesh,
+        body: body
+    })
+
+}
+
+// CREATE SPHERES
+const createSphere = (radius, position) => {
+    const mesh = new THREE.Mesh(sphereGeometry, sphereMaterial)
+    mesh.scale.set(radius, radius, radius)
+    mesh.castShadow = true;
+    mesh.position.copy(position)
+    scene.add(mesh)
+
+    // Cannon JS body
+    const shape = new CANNON.Sphere(radius)
+    const body = new CANNON.Body({
+        mass: 1,
+        position: new CANNON.Vec3(0,3,0),
+        shape,
+        material: defaultMaterial
+    })
+
+    body.position.copy(position)
+    world.addBody(body)
+
+    //SAve Objects
+    objectsToUpdate.push({
+        mesh: mesh,
+        body: body
+    })
+
+}
+
+// createSphere(0.5, {x: 0, y: 3, z: 0})
+createSphere(0.5, {x: 2, y: 2, z: 1})
+
 /**
  * Animate
  */
@@ -187,15 +296,22 @@ const tick = () =>
     const deltaTime = elapsedTime - oldElapsedTime;
     oldElapsedTime = elapsedTime
 
+    // sphereBody.applyForce(new CANNON.Vec3(-0.5, 0, 0), sphereBody.position)
+
     // Update physics world
     // provide 3 params 1) fixed time stamp, 2)time passed since last step, 3) how many iterations/steps to stay up to date
     // 1/60 = 60 frames / second, deltaTime = change in time
     world.step(1/60, deltaTime, 3)
-    console.log(sphereBody.position.y)
-    sphere.position.copy(sphereBody.position)
+    // console.log(sphereBody.position.y)
+    // sphere.position.copy(sphereBody.position)
     // sphere.position.x = sphereBody.position.x
     // sphere.position.y = sphereBody.position.y
     // sphere.position.z = sphereBody.position.z
+
+    for(const object of objectsToUpdate) {
+        object.mesh.position.copy(object.body.position),
+        object.mesh.quaternion.copy(object.body.quaternion)
+    }
 
     // Update controls
     controls.update()
